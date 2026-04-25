@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移民・外国人ニュース監視 / Migration Watch</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --bg-panel: #fbfaf6;
+    --ink: #1a1a1a;
+    --ink-sub: #5c5c5c;
+    --ink-faint: #999;
+    --rule: #1a1a1a;
+    --rule-faint: #d6d1c4;
+    --accent: #c8102e;
+    --accent-soft: #fce6e9;
+    --highlight: #fff59d;
+    --highlight-2: #ffcdd2;
+    --chip-bg: #ede9dc;
+  }
+  [data-theme="dark"] {
+    --bg: #121210;
+    --bg-panel: #1c1c1a;
+    --ink: #ececec;
+    --ink-sub: #a0a0a0;
+    --ink-faint: #666;
+    --rule: #ececec;
+    --rule-faint: #333;
+    --accent: #ff6b6b;
+    --accent-soft: #3a1a1e;
+    --highlight: #5a4a1a;
+    --highlight-2: #6b2a2a;
+    --chip-bg: #2a2a26;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Serif JP', serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+  header {
+    border-top: 6px double var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 20px 0 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .masthead-title {
+    font-weight: 900;
+    font-size: clamp(28px, 4.5vw, 44px);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .masthead-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-sub);
+    margin-top: 8px;
+    font-weight: 500;
+  }
+  .header-right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-align: right;
+    color: var(--ink-sub);
+    letter-spacing: 0.05em;
+  }
+  .header-right .date { color: var(--ink); font-weight: 700; font-size: 12px; }
+  .header-right .time { font-size: 10px; margin-top: 2px; }
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    padding: 4px 10px;
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .theme-toggle:hover { background: var(--ink); color: var(--bg); }
+
+  .control-bar {
+    background: var(--bg-panel);
+    border: 1px solid var(--rule-faint);
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .filter-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink-sub);
+    text-transform: uppercase;
+  }
+  .filter-group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .filter-btn {
+    background: none;
+    border: 1px solid var(--rule-faint);
+    color: var(--ink-sub);
+    padding: 5px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .filter-btn:hover:not(.active) { color: var(--ink); border-color: var(--ink); }
+
+  .sort-btn {
+    background: none;
+    border: 1px solid var(--rule-faint);
+    color: var(--ink-sub);
+    padding: 5px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .sort-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .sort-btn:hover:not(.active) { color: var(--ink); border-color: var(--ink); }
+  .refresh-btn {
+    margin-left: auto;
+    background: var(--ink);
+    color: var(--bg);
+    border: 1px solid var(--ink);
+    padding: 6px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .refresh-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .refresh-btn:disabled { opacity: 0.4; cursor: wait; }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-sub);
+    letter-spacing: 0.05em;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .status-count {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .status-count .num { color: var(--accent); }
+  .source-list {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    cursor: help;
+  }
+  .source-chip .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--ink-faint);
+  }
+  .source-chip.ok .dot { background: #4caf50; }
+  .source-chip.fail .dot { background: var(--accent); }
+  .source-chip .count {
+    font-size: 9px;
+    color: var(--ink-faint);
+    margin-left: 2px;
+  }
+
+  .articles { display: flex; flex-direction: column; }
+  .article {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--rule-faint);
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 24px;
+  }
+  .article:first-child { padding-top: 8px; }
+  .article.high-score {
+    background: linear-gradient(to right, var(--accent-soft), transparent 60%);
+    margin: 0 -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .article.debug-no-match { opacity: 0.5; }
+  .article-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-sub);
+    letter-spacing: 0.04em;
+    line-height: 1.7;
+  }
+  .article-meta .time-rel { color: var(--ink); font-weight: 700; font-size: 12px; display: block; }
+  .article-meta .time-abs { font-size: 10px; color: var(--ink-faint); }
+  .article-meta .source-tag {
+    display: inline-block;
+    background: var(--chip-bg);
+    padding: 2px 6px;
+    margin-top: 6px;
+    font-weight: 500;
+    font-size: 9px;
+  }
+  .article-meta .score-tag {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    padding: 2px 6px;
+    margin-top: 4px;
+    font-weight: 700;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+  }
+  .article-meta .score-tag.low {
+    background: transparent;
+    color: var(--ink-faint);
+    border: 1px solid var(--rule-faint);
+    font-weight: 500;
+  }
+  .article-body { min-width: 0; }
+  .article-title {
+    font-size: clamp(16px, 1.8vw, 19px);
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .article-title a {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+  .article-title a:hover { border-bottom-color: var(--accent); }
+  .article-desc {
+    font-size: 13.5px;
+    color: var(--ink-sub);
+    line-height: 1.65;
+  }
+  .article-tags {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .article-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    background: var(--chip-bg);
+    color: var(--ink-sub);
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+  .article-tag.cat-national { background: var(--highlight-2); color: var(--ink); }
+  .article-tag.cat-crime { background: var(--highlight); color: var(--ink); }
+  mark {
+    background: var(--highlight);
+    color: var(--ink);
+    padding: 0 2px;
+    font-weight: 600;
+  }
+
+  .state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--ink-sub);
+  }
+  .state-icon {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 48px;
+    color: var(--rule-faint);
+    margin-bottom: 12px;
+  }
+  .state-msg { font-size: 15px; margin-bottom: 8px; }
+  .state-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-sub);
+    letter-spacing: 0.05em;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+  .spinner {
+    display: inline-block;
+    width: 26px; height: 26px;
+    border: 2px solid var(--rule-faint);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  details.config-panel {
+    margin-top: 20px;
+    padding: 12px 14px;
+    background: var(--bg-panel);
+    border: 1px solid var(--rule-faint);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-sub);
+  }
+  details.config-panel summary {
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 10px;
+  }
+  .kw-group { margin-top: 10px; }
+  .kw-group-label {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 10px;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+    display: block;
+  }
+  .kw-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .kw-item {
+    background: var(--chip-bg);
+    padding: 2px 7px;
+    font-size: 10px;
+  }
+  .config-rules {
+    margin-top: 12px;
+    font-size: 10px;
+    line-height: 1.7;
+  }
+  .config-rules strong { color: var(--ink); }
+
+  footer {
+    margin-top: 40px;
+    padding-top: 18px;
+    border-top: 3px double var(--rule);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-sub);
+    letter-spacing: 0.07em;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  @media (max-width: 640px) {
+    .container { padding: 14px; }
+    .article { grid-template-columns: 1fr; gap: 4px; }
+    .article.high-score { margin: 0 -14px; padding-left: 14px; padding-right: 14px; }
+    .article-meta {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    }
+    .article-meta .source-tag, .article-meta .score-tag { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div>
+      <h1 class="masthead-title">移民・外国人ニュース監視</h1>
+      <div class="masthead-sub">Migration & Foreign Affairs Watch / 事件・政策・論評・海外事例</div>
+    </div>
+    <div class="header-right">
+      <div class="date" id="currentDate">—</div>
+      <div class="time" id="currentTime">—</div>
+      <button class="theme-toggle" id="themeToggle">◐ Theme</button>
+    </div>
+  </header>
+
+  <div class="control-bar">
+    <div class="filter-group">
+      <span class="filter-label">Filter:</span>
+      <button class="filter-btn active" data-filter="broad">広め (推奨)</button>
+      <button class="filter-btn" data-filter="strict">厳格 (国籍 AND 犯罪)</button>
+      <button class="filter-btn" data-filter="debug">🐛 DEBUG (全取得)</button>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Sort:</span>
+      <button class="sort-btn active" data-sort="date">新着順</button>
+      <button class="sort-btn" data-sort="score">関連度順</button>
+    </div>
+    <button class="refresh-btn" id="refreshBtn">↻ 更新</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-count"><span class="num" id="hitCount">0</span> <span style="font-size:12px;color:var(--ink-sub);font-family:'JetBrains Mono',monospace;font-weight:400">/ <span id="totalCount">0</span> 件取得</span></div>
+    <div class="source-list" id="sourceList" style="display:none"></div>
+  </div>
+
+  <main class="articles" id="articles">
+    <div class="state">
+      <div class="spinner"></div>
+      <div class="state-msg" style="margin-top:14px">取得中…</div>
+      <div class="state-hint">複数ソースから並列取得しています（10〜40秒）</div>
+    </div>
+  </main>
+
+  <details class="config-panel" style="display:none">
+    <summary>⚙ ソース・キーワード構成を表示</summary>
+
+    <div class="kw-group">
+      <span class="kw-group-label">🔗 取得ソース</span>
+      <div id="sourceConfig" style="font-size:10px;line-height:1.8;color:var(--ink-sub)"></div>
+    </div>
+
+    <div class="kw-group">
+      <span class="kw-group-label">A. 国籍・属性系（+1点）</span>
+      <div class="kw-list" id="kwA"></div>
+    </div>
+    <div class="kw-group">
+      <span class="kw-group-label">B. 事件動詞系（+1点）</span>
+      <div class="kw-list" id="kwB"></div>
+    </div>
+    <div class="kw-group">
+      <span class="kw-group-label">C. 入管法・在留系（+2点／単独でもヒット扱い）</span>
+      <div class="kw-list" id="kwC"></div>
+    </div>
+    <div class="config-rules">
+      <strong>マッチルール:</strong><br>
+      • <strong>広め</strong>: A AND B &nbsp;OR&nbsp; C &nbsp;OR&nbsp; Google News検索結果<br>
+      • <strong>厳格</strong>: A AND B のみ<br>
+      • <strong>DEBUG</strong>: 全取得記事を表示（マッチ無しもグレー表示）<br>
+      • スコア = A数 + B数 + C数×2（Google News検索結果は +1点）
+    </div>
+  </details>
+
+  <footer>
+    複数RSSソースを統合してキーワード監視 · データは数分〜数十分遅延<br>
+    一般RSSはフィルタで絞り込み・Google News検索はキーワード直指定で取得
+  </footer>
+</div>
+
+<script>
+// ========== KEYWORDS ==========
+// 国籍・属性系: 「〇〇国籍」「〇〇人」「〇〇籍」のパターンを網羅
+const KW_NATIONALITY = [
+  // 汎用
+  '外国人', '外国籍', '外国国籍', '国籍の男', '国籍の女', '国籍の容疑者',
+  // 主要国 ― 「国籍」形を優先（報道で多用される）
+  '中国籍', '中国人', '韓国籍', '韓国人', '北朝鮮',
+  'ベトナム籍', 'ベトナム人', 'ベトナム',
+  'フィリピン籍', 'フィリピン人', 'フィリピン',
+  'タイ籍', 'タイ人',
+  'インドネシア籍', 'インドネシア人', 'インドネシア',
+  'ネパール籍', 'ネパール国籍', 'ネパール人', 'ネパール',
+  'ミャンマー籍', 'ミャンマー人', 'ミャンマー',
+  'カンボジア籍', 'カンボジア人', 'カンボジア',
+  'ラオス籍', 'ラオス人',
+  'モンゴル籍', 'モンゴル人',
+  'スリランカ籍', 'スリランカ人', 'スリランカ',
+  'バングラデシュ籍', 'バングラデシュ人',
+  'パキスタン籍', 'パキスタン人',
+  'インド籍', 'インド人',
+  'ブラジル籍', 'ブラジル人',
+  'ペルー籍', 'ペルー人',
+  'コロンビア人', 'メキシコ人',
+  'アメリカ国籍', 'アメリカ人', '米国人', '米国籍',
+  'ロシア籍', 'ロシア人',
+  'ウクライナ籍', 'ウクライナ人',
+  'イラン籍', 'イラン人',
+  'トルコ籍', 'トルコ人', 'クルド', 'クルド人',
+  'ナイジェリア人',
+  // 在留資格・属性
+  '技能実習', '実習生', '留学生', '在留', '在日', '移民', '難民',
+];
+const KW_CRIME = [
+  '逮捕', '再逮捕', '送検', '書類送検', '指名手配',
+  '起訴', '不起訴', '略式起訴', '起訴猶予',
+  '容疑', '疑い', '容疑者', '被告',
+  '摘発', '検挙', '強盗', '窃盗', '殺人', '殺害', '放火',
+  '暴行', '傷害', '詐欺', '特殊詐欺', '麻薬', '覚醒剤', '覚せい剤', '大麻',
+  '密輸', '密入国', '密漁', '不法',
+  '実刑', '懲役', '有罪', '無罪', '判決', '裁判',
+  '逃走', '逃亡',
+];
+const KW_IMMIGRATION = [
+  '入管法違反', '入管難民法', '出入国管理', '不法滞在', '不法残留', '不法就労',
+  '偽造在留カード', '在留カード偽造', '偽装結婚',
+  'オーバーステイ', '仮放免', '退去強制', '強制送還',
+  '入管施設', '難民認定',
+];
+
+// ========== NOISE FILTERS (simplified) ==========
+// 明らかにスパムなドメイン（完全除外のみ）
+const SPAM_DOMAINS = [
+  '行政書士', 'gyousei-shoshi', 'nishiyama-',  // 個人事務所ブログ
+  'x.com', 'twitter.com',                        // SNS
+  'smartnews', 'smart-news',                     // アグリゲータ
+  'targma.jp',                                   // 松沢呉一個人
+  'jocr.jp',                                     // 煽り記事
+  'go2senkyo.com', '選挙ドットコム',              // 政治家個人投稿
+  // 自治体公式ページ（報道ではなく案内）
+  '.lg.jp', 'city.', 'pref.', 'town.', '.go.jp',
+  'meiji.ac.jp', 'tufs.ac.jp', 'daisen.jp',      // 大学・自治体イベント
+  'komei.or.jp',                                 // 政党公式
+  'jimin.jp',                                    // 自民党公式
+  'migrants.jp',                                 // 活動団体
+  'D4P',                                         // 活動団体
+  'chukei-news',                                 // ノイズ源
+];
+
+// 信頼できる一次情報源
+const PRIMARY_DOMAINS = [
+  'nhk.or.jp', 'jiji.com', 'asahi.com', 'mainichi.jp', 'yomiuri.co.jp',
+  'sankei.com', 'nikkei.com', 'kyodonews.jp', 'nordot.app',
+];
+
+function getDomain(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+
+function isSpam(item) {
+  const domain = getDomain(item.link);
+  const sourceOrDomain = (item.source || '') + ' ' + domain;
+  if (SPAM_DOMAINS.some(d => sourceOrDomain.includes(d) || item.title.includes(d))) return true;
+  return false;
+}
+
+function isPrimary(item) {
+  const domain = getDomain(item.link);
+  return PRIMARY_DOMAINS.some(d => domain.includes(d));
+}
+
+// ========== CATEGORY CLASSIFICATION ==========
+// 'incident' 事件 / 'policy' 政策 / 'opinion' 論評 / 'overseas' 海外 / 'other' その他
+function categorizeItem(item) {
+  const text = item.title + ' ' + item.desc;
+  const domain = getDomain(item.link);
+
+  // --- 海外判定 ---
+  const overseasHead = /^(韓国|中国|台湾|タイ|インドネシア|ベトナム|カンボジア|ラオス|ミャンマー|フィリピン|インド|パキスタン|スウェーデン|デンマーク|ドイツ|フランス|イギリス|英国|米国|アメリカ|イラン|ロシア|ウクライナ|ブラジル|メキシコ|マカオ|ノルウェー)、/.test(item.title);
+
+  const overseasKeywords = [
+    'チェンマイ', 'バリ島', 'パタヤ', 'パンガン島', 'ホーチミン', 'ミネアポリス',
+    '米当局', '米政権', '米政府', '米ミネアポリス', '韓国政府', '韓国陸軍',
+    'カンボジア当局', 'タイ当局', '中国当局', 'イラン当局', 'ブラジルが拒否',
+    'ポール・ワトソン', 'マカオ新聞', 'ラオス警察',
+    'トランプ氏', 'バイデン', 'ホワイトハウス',
+    '不法移民摘発', 'ICE職員', '移民取り締まり',
+    '国外追放', '国際ニュース',
+    '比航空機', 'バリ移民', 'バリのビーチ',
+    'イラン、スパイ',
+  ];
+  const hasOverseasKw = overseasKeywords.some(k => text.includes(k));
+
+  const overseasDomains = [
+    'wowkorea', 'voi.id', 'afpbb.com', 'vietjo.com',
+    'newsclip.be', 'thailandhyperlinks', 'xcross-bomber',
+    'yonhap', 'recordchina', 'access-online.net',
+  ];
+  const isOverseasDomain = overseasDomains.some(d => domain.includes(d))
+    || /(タイニュース|タイランドハイパーリンクス|マカオ新聞|聯合)/.test(item.source);
+
+  const jpnAbroad = /日本人[0-9０-９]*人?[^。]{0,30}(逮捕|起訴|送還|拘束|容疑)/.test(item.title)
+    && /(フィリピン|カンボジア|タイ|ベトナム|中国|韓国|ラオス|ミャンマー|インドネシア|アメリカ|米国|バリ|チェンマイ)[^。]{0,20}(で|から|にて|当局|警察)/.test(item.title);
+
+  const isOverseas = overseasHead || hasOverseasKw || isOverseasDomain || jpnAbroad;
+
+  // --- 論評判定（海外より後、事件より優先するものを先に検知） ---
+  const strongOpinionPatterns = [
+    // デマ・偽情報の拡散を主題にした記事
+    /(デマ|誤情報|偽情報|ファクトチェック|悪質なデマ|根拠のない)/,
+    /(なぜ).{1,20}(拡散|関心|怒り|支持|続く)/,
+    /(SNS|インプレゾンビ|炎上|世論|専門家が解説|元刑事|弁護士が指摘)/,
+    // 「〜はデマ」「〜は誤り」系
+    /「.{1,20}」は(デマ|誤り|誤情報|嘘)/,
+    // 「おわび」「訂正」「謝罪」系のメディア記事
+    /(台湾テレビ局|メディア).{0,10}(おわび|謝罪|訂正)/,
+    // 論説・社説
+    /^【?(社説|主張|論説|コラム|視点|評論)/,
+    /【?社説】?/,
+  ];
+  const isStrongOpinion = strongOpinionPatterns.some(p => p.test(text));
+
+  // --- 政策判定 ---
+  const policyPatterns = [
+    /((入管法|入管難民法)(改正|閣議決定))/,
+    /(改正案.{0,5}(閣議決定|国会|可決|審議|提出))/,
+    /(衆院法務委|参院法務委|法務委員会|衆院本会議|参院本会議|衆院委可決|参院委可決)/,
+    /(基本方針|政策方針|外国人政策|移民政策)/,
+    /(政権|首相|大臣|知事).{0,12}(見直|検討|発表|決定|強化|対応|方針|推進|反論|謝罪|是正|責務|提言|答弁)/,
+    /(報奨金制度|通報制度|通報報奨金|通報.{0,3}報奨|密告.{0,5}助長|摘発なら謝礼|通報なら謝礼)/,
+    /(制度.{0,3}開始|制度.{0,5}運用|制度.{0,3}撤回|制度.{0,5}反発|制度.{0,5}発表)/,
+    /(在留手数料|永住要件|在留資格.{0,5}厳格|手数料.{0,5}値上げ|手数料.{0,5}引き上げ)/,
+    /(JESTA|電子渡航認証|入国前.{0,5}審査|事前審査)/,
+    /(国籍要件|ビザ|出入国管理|居住.{0,5}厳格化|国籍取得.{0,5}厳格)/,
+    /(警察庁(発表|まとめ|データ)|政府(発表|方針))/,
+    /外国人.{0,3}(共生|受け入れ|支援|政策|条例|採用|指針|雇用指針|土地取得)/,
+    /(多文化共生推進課|多文化共生条例|多文化共生社会推進室|多文化共生推進)/,
+    /(啓発員|巡回啓発)/,
+    /(特定技能.{0,5}受け入れ停止|特定技能.{0,5}上限|受け入れ停止|受け入れ一時停止)/,
+    /(不法就労.{0,5}(謝礼|報酬|通報|抑止|助長|是正))/,
+    /(全国実態調査|国交省.{0,10}調査|厚労省.{0,5}検討会|骨太.{0,3}反映|骨太.{0,3}方針)/,
+    /(連携合意|連携協定.{0,5}(外国人|外国人材))/,
+    /(提言.{0,5}(取りまとめ|まとめ|提出)|提言へ|提言をまとめ)/,
+    /(排外主義|排斥主義|単一民族国家)/,
+    /(不法残留.{0,5}(人数|者数)|不法滞在.{0,5}(人数|者数))/,
+  ];
+  const isPolicy = policyPatterns.some(p => p.test(text));
+
+  // --- 論評判定（通常） ---
+  const opinionPatterns = [
+    /(とは何か|の実情とは|先駆け|が示す|浮き彫り|本当の論点|真の論点|正しいのか)/,
+    /(大間違い|悲劇|分岐点|不都合な|大失敗するワケ|が引き起こす|のワケ)/,
+    /(温床|温床に？|空き家.{0,3}犯罪|体感治安|ヘイト|共同声明|緊急声明|反発|賛否|扇動|排外主義|差別と分断)/,
+    /(平成史|昭和史|令和史|年目の謝罪|戦の悲劇)/,
+    /(編集長コラム|エキスパートトピ|松沢呉一|米元文秋|徹底検証)/,
+    /「.{2,15}」.{0,10}(とは|の正体|の実態|の真相|背景)/,
+    /(安易な移民政策|移民反対)/,
+  ];
+  const opinionDomains = [
+    'bunshun.jp', 'diamond.jp', 'president.jp', 'newsweekjapan',
+    'iza.ne.jp', 'encount.press', 'dailyshincho', 'kuruma-news',
+    'tospo-web', 'coki.jp', 'zakzak', 'zak2',
+    'chichi.co.jp', '致知出版',
+  ];
+  const isOpinion = isStrongOpinion
+    || opinionPatterns.some(p => p.test(text))
+    || opinionDomains.some(d => domain.includes(d));
+
+  // --- 事件判定（具体的な逮捕等）---
+  const incidentPatterns = [
+    /(逮捕|再逮捕|送検|書類送検|指名手配)/,
+    /(起訴|不起訴|略式起訴|起訴猶予|送致)/,
+    /(容疑|疑い|容疑者|被告)/,
+    /(強盗|窃盗|殺人|殺害|放火|暴行|傷害|詐欺|密輸|密入国|わいせつ|痴漢)/,
+    /(実刑|懲役|有罪|無罪|判決|求刑)/,
+    /(摘発(?!件数)|検挙(?!件数))/,
+  ];
+  const isIncident = incidentPatterns.some(p => p.test(text));
+
+  // 優先順位:
+  // 1. 海外 → overseas
+  // 2. 強論評（デマ解説など）→ opinion  （事件フレームでも論評を優先）
+  // 3. 国内事件 → incident
+  // 4. 政策 → policy
+  // 5. 論評 → opinion
+  // 6. 事件ワード弱マッチ → incident
+  // 7. それ以外 → other
+  if (isOverseas) return 'overseas';
+  if (isStrongOpinion) return 'opinion';
+  if (isIncident && !isPolicy) return 'incident';
+  if (isPolicy) return 'policy';
+  if (isOpinion) return 'opinion';
+  if (isIncident) return 'incident';
+  return 'other';
+}
+
+function isSpam(item) {
+  const domain = getDomain(item.link);
+  if (SPAM_DOMAINS.some(d => domain.includes(d) || item.title.includes(d))) return true;
+  return false;
+}
+
+function isPrimary(item) {
+  const domain = getDomain(item.link);
+  return PRIMARY_DOMAINS.some(d => domain.includes(d));
+}
+
+// 日本人のみ事件（外国人関与なし）を判定
+function isJapaneseOnlyIncident(item) {
+  const title = item.title;
+
+  // 外国人関連の強シグナルがあれば日本人事件ではない
+  const strongForeignSignal = /(不法滞在|不法残留|不法就労|技能実習|実習生|留学生|在留|入管法|難民|移民|偽装結婚|退去強制|強制送還|偽造在留カード|オーバーステイ|仮放免|コンカフェ|多文化)/.test(title);
+  if (strongForeignSignal) return false;
+
+  // 外国人マーカー判定
+  const hasForeignMarker = /(外国人|外国籍|[\u4e00-\u9fff]+籍の男|[\u4e00-\u9fff]+籍の女|[\u4e00-\u9fff]+人の男|[\u4e00-\u9fff]+人の女|[\u4e00-\u9fff]+国籍|ベトナム|中国|韓国|フィリピン|ブラジル|ペルー|ネパール|クルド|トルコ|タイ|米兵|米軍|インド|パキスタン|スリランカ|カンボジア|ミャンマー|ラオス|モンゴル|イラン|ロシア|ウクライナ|ナイジェリア|ガーナ|マレーシア|シンガポール|イスラエル|オーストラリア|豪国籍|タンザニア|コロンビア|メキシコ|シリア|ウズベキ|カザフ)/.test(title);
+
+  // 犯罪動詞がある かつ 外国人マーカーがない → 日本人事件
+  const hasCrimeVerb = /(逮捕|起訴|送検|容疑|摘発|検挙(?!件数))/.test(title);
+  if (hasCrimeVerb && !hasForeignMarker) return true;
+
+  // 明らかな日本人主語パターン（外国人マーカーがあっても日本人主語なら日本人事件）
+  const japaneseSubjectPatterns = [
+    /(組員|暴力団|共政会|山口組|稲川会|住吉会)/,
+    /(支配人|社員|会社員|ホテル従業員|飲食店員|大家|塗装工|特定少年)/,
+    /(市長|町長|村長|区長|県議|市議|町議|国会議員|議員)/,
+    /(署員|警官|警察官|巡査|警部|署長|刑事)(?!隊)/,
+    /(教諭|教員|教師|先生|校長|教授|准教授)/,
+    /(職員|市職員|県職員|公務員|副市長|元副市長|副知事)/,
+    /[0-9０-９]{2,3}歳男(?!性[0-9０-９])/,
+    // 日本人受け子パターン
+    /(受け子|かけ子).{0,5}か.{0,10}(東京の男|大阪の男|神奈川の男|埼玉の男|千葉の男|愛知の男|京都の男|福岡の男)/,
+    /(東京の男|大阪の男|神奈川の男|埼玉の男|千葉の男).{0,5}逮捕/,
+  ];
+  if (japaneseSubjectPatterns.some(p => p.test(title)) && hasCrimeVerb) {
+    // ただし「ベトナム国籍の技能実習生（30歳男）」のように外国人マーカーが明確な場合は除外
+    const clearForeignSubject = /([\u4e00-\u9fff]+国籍の男|[\u4e00-\u9fff]+国籍の女|[\u4e00-\u9fff]+人の男|[\u4e00-\u9fff]+人の女|米兵|米軍|ベトナム人|中国人|韓国人|フィリピン人|ブラジル人|ペルー人|ネパール人|クルド人|トルコ人|タイ人|インドネシア人|パキスタン人|スリランカ人|カンボジア人|ミャンマー人|ラオス人)/.test(title);
+    if (!clearForeignSubject) return true;
+  }
+
+  return false;
+}
+
+// 明らかに無関係な記事（タイトル・本文に外国人/移民の文脈が全く無い）
+function isIrrelevant(item) {
+  const text = (item.title || '') + ' ' + (item.desc || '') + ' ' + (item.source || '');
+
+  // 外国人マーカー（緩めに）
+  const hasForeignMarker = /(外国人|外国籍|[\u4e00-\u9fff]+籍|[\u4e00-\u9fff]+人(?:の男|の女|男性|女性|容疑者|グループ|労働者|観光客|作業員|技能|モデル|大学生|学校|家族)|ベトナム|中国|韓国|台湾|フィリピン|ブラジル|ペルー|ネパール|クルド|トルコ|タイ人|タイ国籍|米兵|米軍|インド人|インドネシア|パキスタン|スリランカ|カンボジア|ミャンマー|ラオス|モンゴル|イラン|ロシア|ウクライナ|マレーシア|シンガポール|イスラエル|豪国籍|シリア|在日|在留|ガーナ|ナイジェリア|タンザニア)/.test(text);
+
+  // 移民・入管関連キーワード
+  const hasImmigrationKw = /(不法滞在|不法残留|不法就労|技能実習|実習生|留学生|入管|難民|移民|偽装結婚|退去強制|強制送還|オーバーステイ|多文化共生|外国人受け入れ|外国人材|外国人労働者|外国人観光客|国際結婚|特定技能)/.test(text);
+
+  // どちらもない → 無関係
+  if (!hasForeignMarker && !hasImmigrationKw) return true;
+
+  // タイトルレベルで明確に無関係なパターン
+  const clearlyIrrelevantPatterns = [
+    /(地震|震度|台風|大雨|津波|噴火|火災|停電)/,
+    /(震度[0-9０-９]|震度５|震度６|震度7)/,
+    /(冬ダイヤ|夏ダイヤ|搭乗率|就航)/,
+    /(特区民泊|民泊バブル)/,
+    /(バブル崩壊|投げ売り|転売.{0,5}懸念)/,
+    /(暴力団|組員|共政会|山口組|稲川会|住吉会)/,
+    /(法案).{0,5}(賛否|判断|採決).{0,10}(立憲|公明|中道|維新|国民民主)/,
+    /食糧法.{0,5}改正案/,
+    /OTC類似薬/,
+    /(クマ出没|熊出没|イノシシ出没|サル出没)/,
+    /(高校入試|大学入試|入試情報|募集|願書)/,
+    /(受け子|かけ子).{0,10}(東京の男|神奈川の男|埼玉の男|千葉の男)/,
+    /(偽警官|ニセ警察).{0,10}(詐欺|被害)/,
+    /(交通ルール|交通安全).{0,10}(外国語|母国語|発信|講話)/,
+    /(佳子さま|愛子さま|眞子さま|秋篠宮|皇室|天皇|皇后|陛下)/,
+    /(母方言|方言.{0,5}ハンドブック|方言ハンドブック)/,
+    /(地球市民賞|体験会|交流会|フェスティバル|シンポジウム|未来会議)/,
+    /(警部補.{0,5}表彰|警察職員.{0,5}表彰|優秀.{0,5}警察)/,
+    /(作陶|体験|学び直し|進学|就職相談)/,
+    /(象徴天皇)/,
+    // 観光・宿泊統計（外国人絡みでも単なる観光統計は除外）
+    /(宿泊者|観光客|宿泊客|来訪者|来日客).{0,15}(増加|減少|増|減|過去最多|過去最高|最多更新|万人|超え)/,
+    /(観光客.{0,5}は|観光客.{0,5}が|観光客数)/,
+    /(搭乗率|路線|就航便|冬ダイヤ|夏ダイヤ|アクセス)/,
+    // 地元情報・イベント・施設
+    /(庁舎.{0,5}完成|総合庁舎|施設.{0,5}完成|開業|開館|オープン)/,
+    /(卒業式|入学式|修了式|表彰式|開校|閉校)/,
+    /(議会.{0,3}(閉会|開会|開催|可決)|県議会|市議会|町議会|議会運営)/,
+    /(選挙|補欠選挙|無投票|投票率|当選|議員選挙)/,
+    /(包括連携|連携協定|協定締結|合意文書|姉妹都市)/,
+    /(バザー|チャリティー|寄贈|感謝状|記念式典|記念セミナー)/,
+    /(バス路線|路線バス|タッチ決済|クレジット|決済導入|観光タクシー)/,
+    /(完熟|出荷取りやめ|農協|変色|低温障害|温度管理|発売|商品化)/,
+    /(冷やし中華|菓子|特産品|推し商品|新商品)/,
+    /(奉仕団体|植樹|桜|花見|祭り|紅葉|見頃|満開)/,
+    /(見頃|満開|花見|紅葉|蛍|夜桜)/,
+    /(ミズバショウ|シラカバ|桜植樹|桜並木|アユ|イノシシ)/,
+    // 日本人事件の追加パターン
+    /(受け子|かけ子).{0,3}か.{0,10}(歳男|男逮捕|歳の男|歳女|女逮捕)/,    // 受け子詐欺
+    /(車上ねらい|不審者|防犯カメラ.{0,10}一部始終)/,                        // 日本人不審者系
+    /(盗撮|痴漢|わいせつ).{0,10}(支配人|会社員|従業員|店員|職員)/,            // 職業人の性犯罪
+    // 雪崩・事故（外国人でも事件ではない）
+    /(雪崩|バックカントリー|遭難|山岳遭難)/,
+    /(ドクターヘリ|救急搬送|緊急搬送|救助活動)/,
+  ];
+  if (clearlyIrrelevantPatterns.some(p => p.test(item.title))) return true;
+
+  return false;
+}
+
+// ========== SOURCES ==========
+// kind: 'general' = 全記事取得してクライアント側フィルタ
+//       'targeted' = Google News検索RSS。クエリ自体が絞り込み済み
+const SOURCES = [
+  // 一般RSS（フィルタ適用）
+  { id: 'jiji',      name: '時事通信',    url: 'https://www.jiji.com/rss/ranking.rdf',              kind: 'general',  note: '時事通信アクセスランキング' },
+  { id: 'nhk-cat0',  name: 'NHK主要',     url: 'https://www.nhk.or.jp/rss/news/cat0.xml',            kind: 'general',  note: 'NHK主要ニュース' },
+  { id: 'nhk-cat1',  name: 'NHK社会',     url: 'https://www.nhk.or.jp/rss/news/cat1.xml',            kind: 'general',  note: 'NHK社会面' },
+  { id: 'asahi-top', name: '朝日総合',    url: 'https://www.asahi.com/rss/asahi/newsheadlines.rdf',  kind: 'general',  note: '朝日新聞総合' },
+  { id: 'asahi-soc', name: '朝日社会',    url: 'https://www.asahi.com/rss/asahi/national.rdf',       kind: 'general',  note: '朝日新聞社会面' },
+
+  // Google News検索RSS（キーワード直指定）
+  { id: 'gn-taiho',     name: 'GN:外国人逮捕',   url: buildGNews('外国人 逮捕 OR 起訴'),          kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-kokuseki',  name: 'GN:国籍の男女',   url: buildGNews('"国籍の男" OR "国籍の女" 逮捕 OR 不起訴 OR 起訴'), kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-kokujin',   name: 'GN:国人容疑者',   url: buildGNews('"人の男" OR "人の女" 容疑 逮捕'), kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-jisshu',    name: 'GN:技能実習',     url: buildGNews('技能実習生 逮捕 OR 事件'),       kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-futaihou',  name: 'GN:不法滞在',     url: buildGNews('不法滞在 OR 不法就労 逮捕'),     kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-nyukan',    name: 'GN:入管法',       url: buildGNews('入管法違反 OR 入管難民法'),     kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-zairyu',    name: 'GN:在留カード',   url: buildGNews('偽造在留カード OR 在留カード 偽造'), kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-fuki',      name: 'GN:不起訴',       url: buildGNews('不起訴 外国人 OR 国籍'),         kind: 'targeted', note: 'Google News検索' },
+  { id: 'gn-gaikokujin', name: 'GN:外国人事件',  url: buildGNews('外国人 事件 OR 犯罪 OR 容疑'),  kind: 'targeted', note: 'Google News検索' },
+
+  // 地域 × 国籍 × 事件の特化クエリ（地方紙・地元テレビを拾う）
+  // クエリはダブルクォートで主要語を固定し、Google Newsの曖昧OR展開を防ぐ
+  // 関東
+  { id: 'gn-saitama-kurd', name: 'GN:埼玉×クルド',    url: buildGNews('"埼玉" "クルド" (逮捕 OR 事件 OR 容疑)'),   kind: 'targeted', note: '川口・蕨周辺' },
+  { id: 'gn-saitama',      name: 'GN:埼玉×外国人',    url: buildGNews('"埼玉" "外国人" (逮捕 OR 容疑)'),           kind: 'targeted', note: '埼玉県' },
+  { id: 'gn-kawaguchi',    name: 'GN:川口×外国人',    url: buildGNews('"川口市" ("外国人" OR "クルド" OR "在留")'),  kind: 'targeted', note: '川口市集住地' },
+  { id: 'gn-gunma-br',     name: 'GN:群馬×ブラジル',  url: buildGNews('"群馬" "ブラジル" (逮捕 OR 事件)'),          kind: 'targeted', note: '大泉町' },
+  { id: 'gn-gunma-oota',   name: 'GN:群馬×太田',      url: buildGNews('"太田市" "外国人" (逮捕 OR 事件)'),          kind: 'targeted', note: '太田市' },
+  { id: 'gn-chiba',        name: 'GN:千葉×外国人',    url: buildGNews('"千葉" "外国人" (逮捕 OR 技能実習)'),        kind: 'targeted', note: '千葉県' },
+  { id: 'gn-ibaraki',      name: 'GN:茨城×外国人',    url: buildGNews('"茨城" "外国人" (逮捕 OR 技能実習 OR 窃盗 OR 不法)'), kind: 'targeted', note: '農業地帯' },
+  { id: 'gn-tochigi',      name: 'GN:栃木×外国人',    url: buildGNews('"栃木" "外国人" (逮捕 OR 技能実習)'),        kind: 'targeted', note: '栃木県' },
+  { id: 'gn-kanagawa',     name: 'GN:神奈川×外国人',  url: buildGNews('"神奈川" "外国人" (逮捕 OR 容疑)'),          kind: 'targeted', note: '神奈川県' },
+  { id: 'gn-tokyo',        name: 'GN:東京×外国人',    url: buildGNews('"東京" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '東京都' },
+
+  // 中部
+  { id: 'gn-aichi-vn',     name: 'GN:愛知×ベトナム',  url: buildGNews('"愛知" "ベトナム" (逮捕 OR 事件)'),          kind: 'targeted', note: '愛知ベトナム' },
+  { id: 'gn-aichi-br',     name: 'GN:愛知×ブラジル',  url: buildGNews('"愛知" "ブラジル" (逮捕 OR 事件)'),          kind: 'targeted', note: '豊田市' },
+  { id: 'gn-shizuoka',     name: 'GN:静岡×外国人',    url: buildGNews('("静岡" OR "浜松") "外国人" (逮捕 OR ブラジル)'), kind: 'targeted', note: '浜松' },
+  { id: 'gn-gifu',         name: 'GN:岐阜×外国人',    url: buildGNews('"岐阜" "外国人" (逮捕 OR 容疑)'),            kind: 'targeted', note: '可児市' },
+  { id: 'gn-mie',          name: 'GN:三重×外国人',    url: buildGNews('"三重" "外国人" (逮捕 OR ブラジル OR ベトナム)'), kind: 'targeted', note: '四日市' },
+  { id: 'gn-nagano',       name: 'GN:長野×外国人',    url: buildGNews('"長野" "外国人" (逮捕 OR 技能実習)'),        kind: 'targeted', note: '長野県' },
+  { id: 'gn-niigata',      name: 'GN:新潟×外国人',    url: buildGNews('"新潟" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '新潟県' },
+  { id: 'gn-toyama',       name: 'GN:富山×外国人',    url: buildGNews('"富山" "外国人" (逮捕 OR 窃盗)'),            kind: 'targeted', note: '富山県' },
+  { id: 'gn-ishikawa',     name: 'GN:石川×外国人',    url: buildGNews('("石川" OR "金沢") "外国人" (逮捕 OR 国籍)'), kind: 'targeted', note: '石川県' },
+  { id: 'gn-fukui',        name: 'GN:福井×外国人',    url: buildGNews('"福井" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '福井県' },
+
+  // 近畿
+  { id: 'gn-osaka',        name: 'GN:大阪×外国人',    url: buildGNews('"大阪" "外国人" (逮捕 OR 国籍 OR 中国人)'),  kind: 'targeted', note: '大阪' },
+  { id: 'gn-kyoto',        name: 'GN:京都×外国人',    url: buildGNews('"京都" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '京都' },
+  { id: 'gn-hyogo',        name: 'GN:兵庫×外国人',    url: buildGNews('("兵庫" OR "神戸") "外国人" (逮捕 OR 国籍)'), kind: 'targeted', note: '兵庫' },
+  { id: 'gn-nara',         name: 'GN:奈良×外国人',    url: buildGNews('"奈良" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '奈良' },
+  { id: 'gn-shiga',        name: 'GN:滋賀×外国人',    url: buildGNews('"滋賀" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '滋賀' },
+  { id: 'gn-wakayama',     name: 'GN:和歌山×外国人',  url: buildGNews('"和歌山" "外国人" (逮捕 OR 国籍 OR 技能実習)'), kind: 'targeted', note: '和歌山' },
+
+  // 中国・四国
+  { id: 'gn-chugoku',      name: 'GN:中国地方×外国人', url: buildGNews('("広島" OR "岡山" OR "山口") "外国人" 逮捕'), kind: 'targeted', note: '中国地方' },
+  { id: 'gn-shikoku',      name: 'GN:四国×外国人',     url: buildGNews('("香川" OR "愛媛" OR "徳島" OR "高知") "外国人" 逮捕'), kind: 'targeted', note: '四国' },
+
+  // 九州・沖縄
+  { id: 'gn-fukuoka',      name: 'GN:福岡×外国人',    url: buildGNews('"福岡" "外国人" (逮捕 OR 国籍)'),            kind: 'targeted', note: '福岡' },
+  { id: 'gn-kyushu',       name: 'GN:九州×外国人',    url: buildGNews('("佐賀" OR "長崎" OR "熊本" OR "大分") "外国人" 逮捕'), kind: 'targeted', note: '九州' },
+  { id: 'gn-kagoshima',    name: 'GN:南九州×外国人',  url: buildGNews('("鹿児島" OR "宮崎") "外国人" (逮捕 OR 技能実習)'), kind: 'targeted', note: '南九州' },
+  { id: 'gn-okinawa',      name: 'GN:沖縄×米軍',      url: buildGNews('"沖縄" ("米兵" OR "米軍") 逮捕'),            kind: 'targeted', note: '在日米軍' },
+
+  // 北海道・東北
+  { id: 'gn-hokkaido',     name: 'GN:北海道×外国人',  url: buildGNews('"北海道" "外国人" (逮捕 OR 国籍)'),          kind: 'targeted', note: '北海道' },
+  { id: 'gn-tohoku',       name: 'GN:東北×外国人',    url: buildGNews('("東北" OR "仙台" OR "秋田" OR "青森" OR "山形") "外国人" 逮捕'), kind: 'targeted', note: '東北' },
+  { id: 'gn-iwate',        name: 'GN:岩手福島×外国人', url: buildGNews('("岩手" OR "福島" OR "宮城") "外国人" 逮捕'), kind: 'targeted', note: '岩手福島宮城' },
+
+  // 空港・港・流通拠点
+  { id: 'gn-narita',       name: 'GN:空港×密輸',      url: buildGNews('("成田" OR "羽田" OR "関西空港" OR "中部空港") 密輸 "外国人"'), kind: 'targeted', note: '空港密輸' },
+
+  // 政策・論評系クエリ
+  { id: 'gn-policy',       name: 'GN:外国人政策',      url: buildGNews('"外国人政策" (見直し OR 方針 OR 議論)'),    kind: 'targeted', note: '外国人政策動向' },
+  { id: 'gn-kokkai',       name: 'GN:国会×入管',       url: buildGNews('("入管法" OR "入管難民法") (改正 OR 国会 OR 閣議決定)'), kind: 'targeted', note: '入管法改正議論' },
+  { id: 'gn-kyosei',       name: 'GN:多文化共生',      url: buildGNews('("多文化共生" OR "外国人共生" OR "外国人受け入れ")'), kind: 'targeted', note: '共生・受け入れ' },
+  { id: 'gn-imin-ronsou',  name: 'GN:移民論争',        url: buildGNews('"移民" (反対 OR 賛成 OR 議論 OR 論争)'),   kind: 'targeted', note: '移民論議' },
+  { id: 'gn-kaigai-imin',  name: 'GN:海外移民政策',    url: buildGNews('"移民" (欧州 OR アメリカ OR 海外) (政策 OR 対応)'), kind: 'targeted', note: '海外の移民政策' },
+];
+
+function buildGNews(query) {
+  return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=ja&gl=JP&ceid=JP:ja`;
+}
+
+// ========== PROXIES ==========
+const PROXIES = [
+  (url) => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+  (url) => `https://api.cors.lol/?url=${encodeURIComponent(url)}`,
+  (url) => `https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(url)}`,
+  (url) => `https://proxy.cors.sh/${url}`,
+];
+
+const THEME_KEY = 'fcw_theme_v1';
+const FILTER_KEY = 'fcw_filter_v2';
+const SORT_KEY = 'fcw_sort_v1';
+const CACHE_KEY = 'fcw_cache_v16';
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+let allItems = [];
+let sourceStatus = {};
+let currentFilter = localStorage.getItem(FILTER_KEY) || 'broad';
+let currentSort = localStorage.getItem(SORT_KEY) || 'date';
+
+// ========== THEME / CLOCK ==========
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', localStorage.getItem(THEME_KEY) || 'light');
+}
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const cur = localStorage.getItem(THEME_KEY) || 'light';
+  localStorage.setItem(THEME_KEY, cur === 'light' ? 'dark' : 'light');
+  applyTheme();
+});
+applyTheme();
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('currentDate').textContent =
+    now.toLocaleDateString('ja-JP', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
+  document.getElementById('currentTime').textContent =
+    now.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' }) + ' JST';
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// ========== RENDER CONFIG PANELS ==========
+function renderConfigPanels() {
+  document.getElementById('kwA').innerHTML = KW_NATIONALITY.map(k => `<span class="kw-item">${escapeHtml(k)}</span>`).join('');
+  document.getElementById('kwB').innerHTML = KW_CRIME.map(k => `<span class="kw-item">${escapeHtml(k)}</span>`).join('');
+  document.getElementById('kwC').innerHTML = KW_IMMIGRATION.map(k => `<span class="kw-item">${escapeHtml(k)}</span>`).join('');
+  document.getElementById('sourceConfig').innerHTML = SOURCES.map(s => {
+    const badge = s.kind === 'targeted' ? '🎯' : '📰';
+    return `<div>${badge} <strong style="color:var(--ink)">${escapeHtml(s.name)}</strong> — ${escapeHtml(s.note)}</div>`;
+  }).join('');
+}
+renderConfigPanels();
+
+// ========== FILTER UI ==========
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.filter === currentFilter);
+  btn.addEventListener('click', () => {
+    currentFilter = btn.dataset.filter;
+    localStorage.setItem(FILTER_KEY, currentFilter);
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === currentFilter));
+    renderArticles();
+  });
+});
+
+document.querySelectorAll('.sort-btn').forEach(btn => {
+  btn.classList.toggle('active', btn.dataset.sort === currentSort);
+  btn.addEventListener('click', () => {
+    currentSort = btn.dataset.sort;
+    localStorage.setItem(SORT_KEY, currentSort);
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === currentSort));
+    renderArticles();
+  });
+});
+
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  localStorage.removeItem(CACHE_KEY);
+  loadAll(true);
+});
+
+// ========== FETCH ==========
+async function fetchWithFallback(targetUrl, timeoutMs = 9000) {
+  const errors = [];
+  for (let i = 0; i < PROXIES.length; i++) {
+    const proxyUrl = PROXIES[i](targetUrl);
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const res = await fetch(proxyUrl, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) { errors.push(`p${i}:${res.status}`); continue; }
+      const text = await res.text();
+      if (text.length > 200 && (text.includes('<item') || text.includes('<entry') || text.includes('<rdf'))) {
+        return text;
+      }
+      errors.push(`p${i}:invalid`);
+    } catch (e) {
+      errors.push(`p${i}:${e.name || 'err'}`);
+    }
+  }
+  throw new Error(errors.join('/'));
+}
+
+function parseRSS(xml, sourceName, sourceKind) {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  const items = [];
+  doc.querySelectorAll('item').forEach(item => {
+    const title = item.querySelector('title')?.textContent?.trim() || '';
+    const link = item.querySelector('link')?.textContent?.trim() || '';
+    const pubDate = item.querySelector('pubDate')?.textContent
+      || item.getElementsByTagNameNS('*','date')[0]?.textContent
+      || item.querySelector('date')?.textContent || '';
+    const descRaw = item.querySelector('description')?.textContent || '';
+    const d = pubDate ? new Date(pubDate) : null;
+    items.push({
+      title, link, pubDate,
+      date: (d && !isNaN(d)) ? d.getTime() : 0,
+      desc: stripHtml(descRaw).slice(0, 260),
+      source: sourceName,
+      sourceKind,
+    });
+  });
+  doc.querySelectorAll('entry').forEach(entry => {
+    const title = entry.querySelector('title')?.textContent?.trim() || '';
+    const linkEl = entry.querySelector('link[href]');
+    const link = linkEl?.getAttribute('href') || '';
+    const pubDate = entry.querySelector('published')?.textContent
+      || entry.querySelector('updated')?.textContent || '';
+    const summary = entry.querySelector('summary')?.textContent || entry.querySelector('content')?.textContent || '';
+    const d = pubDate ? new Date(pubDate) : null;
+    items.push({
+      title, link, pubDate,
+      date: (d && !isNaN(d)) ? d.getTime() : 0,
+      desc: stripHtml(summary).slice(0, 260),
+      source: sourceName,
+      sourceKind,
+    });
+  });
+  return items;
+}
+
+// ========== SCORING ==========
+function analyzeItem(item) {
+  const hay = item.title + ' ' + item.desc;
+
+  const matchedA = KW_NATIONALITY.filter(k => hay.includes(k));
+  const matchedB = KW_CRIME.filter(k => hay.includes(k));
+  const matchedC = KW_IMMIGRATION.filter(k => hay.includes(k));
+
+  const hasA = matchedA.length > 0;
+  const hasB = matchedB.length > 0;
+  const hasC = matchedC.length > 0;
+  const isTargeted = item.sourceKind === 'targeted';
+
+  const strictMatch = hasA && hasB;
+  const broadMatch = strictMatch || hasC || isTargeted;
+
+  let score = matchedA.length + matchedB.length + matchedC.length * 2;
+  if (isTargeted) score += 1;
+
+  // Spam判定（完全除外対象）
+  const spam = isSpam(item);
+  if (spam) score -= 100;
+
+  // カテゴリ分類
+  const category = categorizeItem(item);
+
+  // 日本人のみの事件（外国人マーカーなし）は除外対象
+  const jpOnly = isJapaneseOnlyIncident(item);
+  if (jpOnly) score -= 5;
+
+  // 完全に無関係（外国人マーカー・移民キーワード無し）→ スコア減点
+  const irrelevant = isIrrelevant(item);
+  if (irrelevant) score -= 3;
+
+  // 一次情報源ブースト
+  const primary = isPrimary(item);
+  if (primary) score += 2;
+
+  return {
+    ...item, matchedA, matchedB, matchedC,
+    strictMatch, broadMatch, score, isTargeted,
+    spam, category, jpOnly, irrelevant, primary,
+    domain: getDomain(item.link),
+  };
+}
+
+// ========== TITLE NORMALIZATION (重複排除用) ==========
+function normalizeTitle(title) {
+  return title
+    .trim()
+    // メディア名サフィックス除去
+    .replace(/\s*[-|｜]\s*[^-|｜]+$/g, '')
+    .replace(/\s*[（(][^)）]+[)）]\s*$/g, '')
+    // 【速報】などの接頭辞
+    .replace(/^[【\[][^\]】]+[\]】]\s*/, '')
+    // 引用符・記号の正規化
+    .replace(/[「」『』""''""＂]/g, '')
+    .replace(/[　\s]+/g, '')
+    .replace(/[・,.。、！？!?：:；;]/g, '')
+    .toLowerCase();
+}
+
+// タイトルから「特徴語セット」を抽出
+function extractFeatures(title) {
+  const features = new Set();
+  // 国籍語
+  KW_NATIONALITY.forEach(k => { if (title.includes(k)) features.add(k); });
+  // 犯罪動詞
+  ['逮捕', '再逮捕', '送検', '起訴', '不起訴', '送還', '殺人', '殺害', '窃盗', '密輸', '傷害', '暴行', '詐欺', '実習', '強盗', '放火', '殴打', '殴る', '切り付け', '切りつけ'].forEach(k => {
+    if (title.includes(k)) features.add(k);
+  });
+  // 場所・施設
+  const patterns = [
+    /(新幹線|線路|空港|税関|警察|警視庁|地検|地方検察庁|裁判所|パーキング|高速道路|コンビニ|居酒屋|スナック|アパート|マンション|住宅|倉庫|工場|農場|畑)/g,
+    /(岐阜|愛知|静岡|千葉|埼玉|神奈川|東京|大阪|兵庫|福岡|沖縄|北海道|茨城|栃木|群馬|三重|神戸|名古屋|浜松|仙台|金沢|熊本|佐賀|新潟|富山|和歌山|福井|京都|奈良|岡山|広島|長崎|鹿児島|宮崎|札幌|横浜|我孫子|松戸|川口|蕨|小美玉|取手|加古川|長野|須坂|鉾田|大津|嬉野|唐津|日田|足利|佐野|加茂|美濃加茂|鈴鹿|胎内|湖西|大泉|大田)/g,
+    /(銅線|太陽光|ケーブル|覚醒剤|覚せい剤|大麻|麻薬|ケタミン|ゾンビたばこ|ゾンビタバコ|金塊|コカイン|ヘロイン|薬物|覚醒)/g,
+    /(ネットカフェ|公園|駅|ホーム|道路|国道|高速|コンビニ|店舗|工場|農場|畑|飲食店)/g,
+    /(不法残留|不法就労|不法滞在|技能実習|実習生|外国人労働者|留学生|在留カード|入管法|難民)/g,
+    /(受け子|かけ子|特殊詐欺|闇バイト|ニセ警察|ニセ警官|オレオレ|特殊|強盗傷害|公務執行妨害|建造物損壊|児童福祉法)/g,
+    /(SUV|ランクル|ランドクルーザー|トヨタ|レンタカー|自転車|自動車|バイク|軽トラ|電子機器)/g,
+    /(靖国|神社|寺|例大祭|参拝|横断幕)/g,
+    /(金属|ピーマン|ミニトマト|トマト|農業)/g,
+    /(ヘイト|差別|ヤクザ|無免許|飲酒|酒気帯び|信号無視|ひき逃げ|追突|無免|スマホATM|ATM|ギフトカード)/g,
+  ];
+  patterns.forEach(p => {
+    let m;
+    const re = new RegExp(p.source, 'g');
+    while ((m = re.exec(title)) !== null) {
+      features.add(m[1]);
+    }
+  });
+  // 数字（金額等の特徴）
+  const nums = title.match(/[0-9０-９]+(億|万|千)?(円|キロ|人)/g);
+  if (nums) nums.forEach(n => features.add(n));
+  return features;
+}
+
+function featureSimilarity(titleA, titleB) {
+  const fa = extractFeatures(titleA);
+  const fb = extractFeatures(titleB);
+  if (fa.size === 0 || fb.size === 0) return 0;
+  let common = 0;
+  fa.forEach(f => { if (fb.has(f)) common++; });
+  // 共通特徴語が3未満なら信頼度低（別事件の可能性）
+  if (common < 3) return 0;
+  const minSize = Math.min(fa.size, fb.size);
+  return common / minSize;
+}
+
+function titleSimilarity(a, b) {
+  const na = normalizeTitle(a);
+  const nb = normalizeTitle(b);
+  if (!na || !nb) return 0;
+  if (na === nb) return 1;
+  // 包含
+  if (na.length >= 10 && nb.length >= 10) {
+    if (na.includes(nb) || nb.includes(na)) return 0.95;
+  }
+  // 特徴語類似度
+  const featSim = featureSimilarity(a, b);
+
+  // 長さが極端に違う場合、特徴語類似度で判断
+  const len = Math.max(na.length, nb.length);
+  const minLen = Math.min(na.length, nb.length);
+  if (minLen / len < 0.5) {
+    return featSim >= 0.6 ? 0.8 : (featSim >= 0.5 ? 0.7 : 0);
+  }
+
+  // n-gram 類似度
+  const shorter = na.length <= nb.length ? na : nb;
+  const longer = na.length > nb.length ? na : nb;
+  let matches = 0;
+  for (let i = 0; i <= shorter.length - 5; i++) {
+    if (longer.includes(shorter.substring(i, i + 5))) matches++;
+  }
+  const total = Math.max(1, shorter.length - 4);
+  const ngramSim = matches / total;
+
+  // 特徴語が高度に一致していればそれを優先
+  if (featSim >= 0.7) return Math.max(ngramSim, 0.8);
+  if (featSim >= 0.5) return Math.max(ngramSim, 0.7);
+  return ngramSim;
+}
+
+function clusterByTitle(items) {
+  const MAX_CLUSTER_SIZE = 15; // 1クラスタの最大重複数
+  const groups = [];
+  items.forEach(item => {
+    let found = null;
+    let bestSim = 0;
+    for (const g of groups) {
+      // クラスタが大きすぎたらスキップ（肥大化防止）
+      if (g.dups.length >= MAX_CLUSTER_SIZE) continue;
+      const sim = titleSimilarity(g.rep.title, item.title);
+      if (sim >= 0.68 && sim > bestSim) { // 0.60 → 0.68 に戻す
+        found = g; bestSim = sim;
+      }
+    }
+    if (found) {
+      found.dups.push(item);
+      const better = pickBetter(found.rep, item);
+      if (better !== found.rep) {
+        found.dups.push(found.rep);
+        found.rep = better;
+        found.dups = found.dups.filter(d => d !== better);
+      }
+    } else {
+      groups.push({ rep: item, dups: [] });
+    }
+  });
+  return groups.map(g => ({ ...g.rep, duplicateCount: g.dups.length, duplicates: g.dups }));
+}
+
+function pickBetter(a, b) {
+  // 一次情報源を最優先
+  if (a.primary && !b.primary) return a;
+  if (!a.primary && b.primary) return b;
+  // 次にスコア
+  if (a.score !== b.score) return a.score > b.score ? a : b;
+  // 次に新しさ
+  return (a.date || 0) >= (b.date || 0) ? a : b;
+}
+
+// ========== LOADER ==========
+async function loadAll(forceRefresh = false) {
+  if (!forceRefresh) {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) {
+        const { ts, items, status } = JSON.parse(raw);
+        if (Date.now() - ts < CACHE_TTL_MS) {
+          allItems = items;
+          sourceStatus = status;
+          renderSourceList();
+          renderArticles();
+          return;
+        }
+      }
+    } catch {}
+  }
+
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '取得中…';
+  showLoading();
+
+  // 並列度を制限（プロキシのレート制限回避）
+  const CONCURRENCY = 6;
+  const results = new Array(SOURCES.length);
+  let completed = 0;
+
+  const worker = async (startIdx) => {
+    for (let i = startIdx; i < SOURCES.length; i += CONCURRENCY) {
+      const src = SOURCES[i];
+      try {
+        const xml = await fetchWithFallback(src.url);
+        results[i] = { status: 'fulfilled', value: { src, items: parseRSS(xml, src.name, src.kind) } };
+      } catch (err) {
+        results[i] = { status: 'rejected', reason: err };
+      }
+      completed++;
+      // 進捗表示更新
+      updateLoadingProgress(completed, SOURCES.length);
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, (_, k) => worker(k)));
+
+  const gathered = [];
+  sourceStatus = {};
+  results.forEach((r, i) => {
+    const src = SOURCES[i];
+    if (r.status === 'fulfilled') {
+      sourceStatus[src.id] = { status: 'ok', count: r.value.items.length };
+      gathered.push(...r.value.items);
+    } else {
+      sourceStatus[src.id] = { status: 'fail', count: 0, error: String(r.reason?.message || r.reason) };
+      console.warn(`${src.name} 失敗:`, r.reason?.message);
+    }
+  });
+
+  const uniq = new Map();
+  gathered.forEach(item => {
+    const key = normalizeUrl(item.link) || item.title;
+    if (key && !uniq.has(key)) uniq.set(key, item);
+  });
+
+  allItems = [...uniq.values()].map(analyzeItem);
+
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), items: allItems, status: sourceStatus }));
+  } catch {}
+
+  btn.disabled = false;
+  btn.textContent = '↻ 更新';
+  renderSourceList();
+  renderArticles();
+}
+
+function updateLoadingProgress(done, total) {
+  const el = document.querySelector('.state-msg');
+  if (el) el.textContent = `取得中… ${done}/${total} ソース`;
+}
+
+function normalizeUrl(url) {
+  if (!url) return '';
+  // Google News のリダイレクトURLは元URLに寄せる
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'news.google.com') {
+      // news.google.com/rss/articles/... の形式。タイトル+パスで近似
+      return u.pathname;
+    }
+    return u.origin + u.pathname;
+  } catch { return url; }
+}
+
+// ========== RENDER ==========
+function showLoading() {
+  document.getElementById('articles').innerHTML = `
+    <div class="state">
+      <div class="spinner"></div>
+      <div class="state-msg" style="margin-top:14px">取得中… 0/${SOURCES.length} ソース</div>
+      <div class="state-hint">${SOURCES.length}ソースから並列取得中（並列度6・最大1〜2分かかることがあります）</div>
+    </div>`;
+}
+
+function renderSourceList() {
+  const el = document.getElementById('sourceList');
+  el.innerHTML = SOURCES.map(s => {
+    const st = sourceStatus[s.id];
+    const cls = !st ? '' : (st.status === 'ok' ? 'ok' : 'fail');
+    const count = st?.count ?? '';
+    const title = st?.error ? `エラー: ${st.error}` : (st ? `${st.count}件取得` : '');
+    return `<span class="source-chip ${cls}" title="${escapeAttr(title)}"><span class="dot"></span>${escapeHtml(s.name)}${count !== '' ? `<span class="count">[${count}]</span>` : ''}</span>`;
+  }).join('');
+}
+
+function renderArticles() {
+  const el = document.getElementById('articles');
+
+  let filtered;
+  if (currentFilter === 'strict') {
+    filtered = allItems.filter(i => i.strictMatch);
+  } else if (currentFilter === 'debug') {
+    filtered = [...allItems];
+  } else { // broad
+    filtered = allItems.filter(i => i.broadMatch);
+  }
+
+  // Spam・日本人事件・無関係記事を除外（DEBUGモード以外）
+  if (currentFilter !== 'debug') {
+    filtered = filtered.filter(i => !i.spam);
+    filtered = filtered.filter(i => !i.jpOnly);
+    filtered = filtered.filter(i => !i.irrelevant);
+    if (currentFilter === 'broad') {
+      filtered = filtered.filter(i => i.score > 0);
+    }
+  }
+
+  // タイトル類似でグルーピング
+  let clustered;
+  if (currentFilter !== 'debug') {
+    clustered = clusterByTitle(filtered);
+  } else {
+    clustered = filtered.map(i => ({ ...i, duplicateCount: 0 }));
+  }
+
+  clustered.sort((a, b) => {
+    if (currentSort === 'date') {
+      if ((b.date || 0) !== (a.date || 0)) return (b.date || 0) - (a.date || 0);
+      return b.score - a.score;
+    } else {
+      if (b.score !== a.score) return b.score - a.score;
+      return (b.date || 0) - (a.date || 0);
+    }
+  });
+
+  document.getElementById('hitCount').textContent = clustered.length;
+  document.getElementById('totalCount').textContent = allItems.length;
+
+  if (!allItems.length) {
+    el.innerHTML = `<div class="state">
+      <div class="state-icon">✕</div>
+      <div class="state-msg">全ソースで取得失敗しました</div>
+      <div class="state-hint">時間をおいてから「↻ 更新」を押してください。</div>
+    </div>`;
+    return;
+  }
+
+  if (!clustered.length) {
+    el.innerHTML = `<div class="state">
+      <div class="state-icon">∅</div>
+      <div class="state-msg">該当する記事が見つかりませんでした</div>
+      <div class="state-hint">
+        全${allItems.length}件のニュースの中に該当キーワードの記事はありませんでした。<br>
+        「🐛 DEBUG」フィルタに切り替えると全取得記事を確認できます。
+      </div>
+    </div>`;
+    return;
+  }
+
+  // カテゴリ別バッジのスタイル
+  const CATEGORY_BADGES = {
+    incident: { label: '🔴 事件',   bg: '#ffebee', color: '#c62828' },
+    policy:   { label: '🔵 政策',   bg: '#e3f2fd', color: '#0d47a1' },
+    opinion:  { label: '🟣 論評',   bg: '#f3e5f5', color: '#6a1b9a' },
+    overseas: { label: '🟠 海外',   bg: '#fff3e0', color: '#e65100' },
+    other:    { label: '⚪ その他', bg: '#f5f5f5', color: '#424242' },
+  };
+
+  const maxScore = clustered[0]?.score || 0;
+  el.innerHTML = clustered.map(item => {
+    const when = formatTime(item.date);
+    const isHigh = item.broadMatch && item.score >= Math.max(3, maxScore * 0.7);
+    const isDebugOnly = currentFilter === 'debug' && !item.broadMatch;
+    const allKws = [...item.matchedA, ...item.matchedB, ...item.matchedC];
+    const titleHi = highlight(escapeHtml(item.title), allKws);
+    const descHi = highlight(escapeHtml(item.desc), allKws);
+
+    const tagsHtml = [
+      ...item.matchedA.map(k => `<span class="article-tag cat-national">${escapeHtml(k)}</span>`),
+      ...item.matchedC.map(k => `<span class="article-tag cat-national">${escapeHtml(k)}</span>`),
+      ...item.matchedB.map(k => `<span class="article-tag cat-crime">${escapeHtml(k)}</span>`),
+    ].join('');
+
+    const scoreTagClass = isHigh ? 'score-tag' : 'score-tag low';
+    const cat = CATEGORY_BADGES[item.category] || CATEGORY_BADGES.other;
+    const categoryBadge = `<span class="article-tag" style="background:${cat.bg};color:${cat.color};font-weight:600">${cat.label}</span>`;
+    const targetedBadge = item.isTargeted ? '<span class="article-tag" style="background:#e3f2fd;color:#0d47a1">🎯GN</span>' : '';
+    const primaryBadge = item.primary ? '<span class="article-tag" style="background:#e8f5e9;color:#2e7d32">★一次</span>' : '';
+    const jpOnlyBadge = item.jpOnly && currentFilter === 'debug' ? '<span class="article-tag" style="background:#e0f2f1;color:#004d40">日本人事件</span>' : '';
+    const dupBadge = item.duplicateCount > 0 ? `<span class="article-tag" style="background:var(--chip-bg);color:var(--ink-sub)">+${item.duplicateCount}件の類似</span>` : '';
+
+    return `
+      <article class="article ${isHigh ? 'high-score' : ''} ${isDebugOnly ? 'debug-no-match' : ''}">
+        <div class="article-meta">
+          <span class="time-rel">${when.rel}</span>
+          <span class="time-abs">${when.abs}</span>
+          <div class="source-tag">${escapeHtml(item.source)}</div>
+          <div class="${scoreTagClass}">SCORE ${item.score}</div>
+        </div>
+        <div class="article-body">
+          <h3 class="article-title"><a href="${escapeAttr(item.link)}" target="_blank" rel="noopener">${titleHi}</a></h3>
+          ${item.desc ? `<div class="article-desc">${descHi}</div>` : ''}
+          <div class="article-tags">${categoryBadge}${primaryBadge}${targetedBadge}${jpOnlyBadge}${dupBadge}${tagsHtml}</div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+// ========== UTIL ==========
+function formatTime(ts) {
+  if (!ts) return { rel: '—', abs: '' };
+  const d = new Date(ts);
+  const diffMs = Date.now() - ts;
+  const diffMin = Math.round(diffMs / 60000);
+  const diffHr = Math.round(diffMin / 60);
+  const diffDay = Math.round(diffHr / 24);
+  let rel;
+  if (diffMin < 1) rel = 'たった今';
+  else if (diffMin < 60) rel = diffMin + '分前';
+  else if (diffHr < 24) rel = diffHr + '時間前';
+  else if (diffDay < 30) rel = diffDay + '日前';
+  else rel = d.toLocaleDateString('ja-JP', { month:'short', day:'numeric' });
+  const abs = d.toLocaleString('ja-JP', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+  return { rel, abs };
+}
+function stripHtml(s) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = s;
+  return (tmp.textContent || tmp.innerText || '').trim();
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function highlight(text, keywords) {
+  let out = text;
+  const sorted = [...new Set(keywords)].sort((a,b) => b.length - a.length);
+  sorted.forEach(k => {
+    if (!k) return;
+    const re = new RegExp('(' + k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'g');
+    out = out.replace(re, '<mark>$1</mark>');
+  });
+  return out;
+}
+
+// ========== INIT ==========
+loadAll(false);
+</script>
+</body>
+</html>
